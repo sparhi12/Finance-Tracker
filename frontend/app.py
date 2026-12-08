@@ -26,7 +26,7 @@ from app.config import DB_PATH, APP_PASSWORD
 # 1. Page Configuration
 st.set_page_config(
     page_title="Finance Tracker",
-    page_icon="💰",
+    page_icon="💠",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -40,79 +40,142 @@ def _bootstrap_db():
 
 _bootstrap_db()
 
-# 3. Optional Password / PIN Gate (enabled when APP_PASSWORD is set in .env)
-if APP_PASSWORD and not st.session_state.get("authenticated", False):
-    _, col_mid, _ = st.columns([1, 1.4, 1])
-    with col_mid:
-        st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
-        st.markdown("## 🔒 Finance Tracker")
-        st.caption("Enter your password or PIN to unlock.")
-        with st.form("login_form", clear_on_submit=False):
-            entered_pw = st.text_input("Password / PIN", type="password", placeholder="Enter password...")
-            submitted = st.form_submit_button("Unlock", type="primary", use_container_width=True)
-            if submitted:
-                if hmac.compare_digest(entered_pw, APP_PASSWORD):
-                    st.session_state["authenticated"] = True
-                    st.rerun()
-                else:
-                    st.error("Incorrect password. Please try again.")
-    st.stop()
-
-# 4. Custom Modern CSS Styling
+# 3. Custom Google-Clean Sky Blue CSS
 st.markdown("""
 <style>
-    /* Clean font styling */
+    /* Typography & Canvas */
     html, body, [class*="css"] {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    
-    /* Ensure content sits cleanly below Streamlit's top header bar */
-    .block-container {
-        padding-top: 4rem;
-        padding-bottom: 2.5rem;
+        font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    /* Metric cards styling */
-    [data-testid="stMetric"] {
-        background-color: rgba(248, 250, 252, 0.9);
-        border: 1px solid rgba(226, 232, 240, 0.9);
-        padding: 14px 18px;
-        border-radius: 12px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    }
-
-    /* Sidebar tweaks */
-    [data-testid="stSidebar"] {
+    .stApp {
         background-color: #f8fafc;
-        border-right: 1px solid #e2e8f0;
     }
 
-    /* Header title */
-    .main-title {
-        font-size: 1.7rem;
+    /* Clean spacing below top header */
+    .block-container {
+        padding-top: 3.6rem;
+        padding-bottom: 2.5rem;
+        max-width: 1200px;
+    }
+
+    /* Elevated White Cards for Metrics */
+    [data-testid="stMetric"] {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-top: 3px solid #38bdf8;
+        padding: 16px 20px;
+        border-radius: 14px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-testid="stMetricLabel"] {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    [data-testid="stMetricValue"] {
+        font-size: 1.75rem;
         font-weight: 700;
         color: #0f172a;
-        margin-bottom: 0.2rem;
     }
-    .sub-title {
-        font-size: 0.9rem;
-        color: #64748b;
-        margin-bottom: 1.2rem;
+
+    /* Sky Blue Sidebar */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #f0f9ff 0%, #f8fafc 100%);
+        border-right: 1px solid #bae6fd;
+    }
+
+    /* Primary Buttons in Sky Blue */
+    .stButton > button[kind="primary"] {
+        background-color: #0284c7;
+        border-color: #0284c7;
+        color: #ffffff;
+        border-radius: 10px;
+        font-weight: 600;
+        transition: all 0.15s ease;
+    }
+    .stButton > button[kind="primary"]:hover {
+        background-color: #0369a1;
+        border-color: #0369a1;
+    }
+
+    .stButton > button[kind="secondary"] {
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        border-radius: 10px;
+        font-weight: 500;
+    }
+    .stButton > button[kind="secondary"]:hover {
+        border-color: #38bdf8;
+        background-color: #f0f9ff;
+    }
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .stTabs [data-baseweb="tab"] {
+        border-radius: 8px 8px 0 0;
+        padding: 8px 16px;
+        font-weight: 500;
+        color: #475569;
+    }
+    .stTabs [aria-selected="true"] {
+        color: #0284c7 !important;
+        border-bottom-color: #0284c7 !important;
+    }
+
+    /* Clean Containers / Expanders */
+    [data-testid="stExpander"] {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+    }
+
+    /* Reduce stale-element ghosting fade */
+    [data-stale="true"] {
+        opacity: 0.92 !important;
+        transition: none !important;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# 4. Sidebar Navigation
+# 4. Optional Password / PIN Gate (enabled when APP_PASSWORD is set in .env)
+if APP_PASSWORD and not st.session_state.get("authenticated", False):
+    _, col_mid, _ = st.columns([1, 1.3, 1])
+    with col_mid:
+        st.markdown("<div style='height: 2.5rem;'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown("### 💠 Finance Tracker")
+            st.caption("Enter your password or PIN to unlock your dashboard.")
+            with st.form("login_form", clear_on_submit=False):
+                entered_pw = st.text_input("Password / PIN", type="password", placeholder="Enter password...")
+                submitted = st.form_submit_button("Unlock", type="primary", width="stretch")
+                if submitted:
+                    if hmac.compare_digest(entered_pw, APP_PASSWORD):
+                        st.session_state["authenticated"] = True
+                        st.rerun()
+                    else:
+                        st.error("Incorrect password. Please try again.")
+    st.stop()
+
+# 5. Sidebar Navigation
 with st.sidebar:
-    st.markdown("## 💰 Finance Tracker")
-    st.caption("Local-First Net Worth & Portfolio Manager")
+    st.markdown("### 💠 Finance Tracker")
+    st.caption("Personal Net Worth & Portfolio")
     st.markdown("---")
 
     nav_options = [
         "📊 Dashboard",
         "✍️ Data Entry",
-        "🏦 Account Manager",
-        "💾 Backups & Database"
+        "🏦 Accounts",
+        "💾 Backups"
     ]
 
     if "pending_nav" in st.session_state:
@@ -128,22 +191,19 @@ with st.sidebar:
     )
 
     st.markdown("---")
-    st.caption("🔒 **Storage Engine**")
-    st.caption(f"`{DB_PATH.name}` (SQLite WAL)")
-    st.caption("Zero cloud dependency. Runs 100% offline.")
+    st.caption(f"🗄️ `{DB_PATH.name}` (SQLite WAL)")
 
     if APP_PASSWORD:
-        st.markdown("---")
-        if st.button("🔒 Lock App", use_container_width=True):
+        if st.button("🔒 Lock App", width="stretch"):
             st.session_state["authenticated"] = False
             st.rerun()
 
-# 5. Route to Active View
+# 6. Route to Active View
 if selected_page == "📊 Dashboard":
     render_dashboard()
 elif selected_page == "✍️ Data Entry":
     render_data_entry()
-elif selected_page == "🏦 Account Manager":
+elif selected_page == "🏦 Accounts":
     render_accounts()
-elif selected_page == "💾 Backups & Database":
+elif selected_page == "💾 Backups":
     render_backups()

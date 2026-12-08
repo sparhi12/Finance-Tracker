@@ -56,9 +56,10 @@ def main():
             f"--server.headless={is_headless}",
             "--browser.gatherUsageStats=false",
             "--theme.base=light",
-            "--theme.primaryColor=#0d9488",
-            "--theme.backgroundColor=#ffffff",
-            "--theme.secondaryBackgroundColor=#f8fafc"
+            "--theme.primaryColor=#0284c7",
+            "--theme.backgroundColor=#f8fafc",
+            "--theme.secondaryBackgroundColor=#f0f9ff",
+            "--theme.textColor=#0f172a"
         ]
         sys.exit(stcli.main())
     except ImportError:
