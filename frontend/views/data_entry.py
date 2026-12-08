@@ -7,7 +7,7 @@ import csv
 import pandas as pd
 import streamlit as st
 from app.database import get_db
-from app.price_service import lookup_cached_price, startup_price_sync
+from app.price_service import lookup_cached_price, startup_price_sync, fetch_and_cache_ticker_prices
 from frontend.utils.formatters import format_currency
 
 def render_data_entry():
@@ -246,6 +246,17 @@ def render_data_entry():
                                     INSERT INTO brokerage_holdings (account_id, as_of_date, asset_type, ticker, shares)
                                     VALUES (?, ?, ?, ?, ?)
                                 """, (selected_acc_id, holdings_date.isoformat(), a_type, t_name, it["shares"]))
+
+                        equity_tickers = [
+                            it["ticker"].upper()
+                            for it in clean_items
+                            if it["ticker"].upper() != "CASH" and it["type"] == "EQUITY"
+                        ]
+                        if equity_tickers:
+                            try:
+                                fetch_and_cache_ticker_prices(equity_tickers)
+                            except Exception:
+                                pass
 
                         st.toast(f"Holdings snapshot saved for {holdings_date.isoformat()}!", icon="✅")
                         st.rerun()

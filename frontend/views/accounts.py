@@ -129,7 +129,8 @@ def render_accounts():
 
             acc_institution = st.text_input("Financial Institution", placeholder="e.g. Chase Bank, Vanguard, Marcus, Fidelity")
             
-            st.markdown("##### Initial Balance (Optional)")
+            st.markdown("##### Initial Cash Balance (Optional)")
+            st.caption("For Brokerage accounts, enter any uninvested cash here (or leave $0). Right after creating the account, you'll be taken to **Data Entry** to add your stock/ETF tickers (e.g. VTI, AAPL).")
             col_init_bal, col_init_date = st.columns(2)
             with col_init_bal:
                 init_balance = st.number_input(
@@ -172,7 +173,7 @@ def render_accounts():
                                 """, (new_id, init_date.isoformat(), init_balance))
 
                     st.toast(f"Created account '{acc_name}'!", icon="✅")
-                    st.session_state["nav_page"] = "✍️ Data Entry"
+                    st.session_state["pending_nav"] = "✍️ Data Entry"
                     st.session_state["target_account_id"] = new_id
                     st.rerun()
 

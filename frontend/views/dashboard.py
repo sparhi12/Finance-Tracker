@@ -182,7 +182,7 @@ def render_dashboard():
                     st.markdown(f"### {format_currency(bal, 2)}")
                 with ac3:
                     if st.button("Update Balance", key=f"btn_cash_{a['id']}"):
-                        st.session_state["nav_page"] = "✍️ Data Entry"
+                        st.session_state["pending_nav"] = "✍️ Data Entry"
                         st.session_state["target_account_id"] = a["id"]
                         st.rerun()
                 st.markdown("<hr style='margin: 4px 0;'/>", unsafe_allow_html=True)
@@ -200,7 +200,7 @@ def render_dashboard():
                     st.markdown(f"### {format_currency(bal, 2)}")
                 with ac3:
                     if st.button("Update Holdings", key=f"btn_brok_{a['id']}"):
-                        st.session_state["nav_page"] = "✍️ Data Entry"
+                        st.session_state["pending_nav"] = "✍️ Data Entry"
                         st.session_state["target_account_id"] = a["id"]
                         st.rerun()
                 st.markdown("<hr style='margin: 4px 0;'/>", unsafe_allow_html=True)
@@ -218,7 +218,7 @@ def render_dashboard():
                     st.markdown(f"<h3 style='color: #e11d48;'>{format_currency(bal, 2)}</h3>", unsafe_allow_html=True)
                 with ac3:
                     if st.button("Update Balance", key=f"btn_cred_{a['id']}"):
-                        st.session_state["nav_page"] = "✍️ Data Entry"
+                        st.session_state["pending_nav"] = "✍️ Data Entry"
                         st.session_state["target_account_id"] = a["id"]
                         st.rerun()
                 st.markdown("<hr style='margin: 4px 0;'/>", unsafe_allow_html=True)

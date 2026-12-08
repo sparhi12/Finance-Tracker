@@ -115,6 +115,8 @@ with st.sidebar:
         "💾 Backups & Database"
     ]
 
+    if "pending_nav" in st.session_state:
+        st.session_state["nav_page"] = st.session_state.pop("pending_nav")
     if "nav_page" not in st.session_state or st.session_state["nav_page"] not in nav_options:
         st.session_state["nav_page"] = nav_options[0]
 
