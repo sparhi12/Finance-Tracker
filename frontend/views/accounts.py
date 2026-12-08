@@ -60,61 +60,60 @@ def render_accounts():
 
         if not accounts:
             st.info("No accounts found. Use the 'Add New Account' tab to get started!")
-            return
+        else:
+            acc_display = []
+            for a in accounts:
+                a_id = a["id"]
+                a_type = a["type"]
+                bal = 0.0
+                if a_type in ("CASH", "CREDIT"):
+                    bal = snap_map.get(a_id, (0.0, None))[0]
+                elif a_type == "BROKERAGE":
+                    bal = brok_totals.get(a_id, 0.0)
 
-        acc_display = []
-        for a in accounts:
-            a_id = a["id"]
-            a_type = a["type"]
-            bal = 0.0
-            if a_type in ("CASH", "CREDIT"):
-                bal = snap_map.get(a_id, (0.0, None))[0]
-            elif a_type == "BROKERAGE":
-                bal = brok_totals.get(a_id, 0.0)
+                acc_display.append({
+                    "ID": a_id,
+                    "Name": a["name"],
+                    "Type": a_type,
+                    "Institution": a["institution"],
+                    "Current Balance": format_currency(bal, 2),
+                    "Status": "Active" if a["is_active"] else "Inactive",
+                    "Created": a["created_at"]
+                })
 
-            acc_display.append({
-                "ID": a_id,
-                "Name": a["name"],
-                "Type": a_type,
-                "Institution": a["institution"],
-                "Current Balance": format_currency(bal, 2),
-                "Status": "Active" if a["is_active"] else "Inactive",
-                "Created": a["created_at"]
-            })
+            st.dataframe(pd.DataFrame(acc_display), use_container_width=True, hide_index=True)
 
-        st.dataframe(pd.DataFrame(acc_display), use_container_width=True, hide_index=True)
+            st.markdown("---")
+            st.markdown("#### ⚙️ Quick Actions")
+            c_sel, c_act = st.columns([2, 1])
+            with c_sel:
+                edit_acc_id = st.selectbox(
+                    "Select Account to Manage",
+                    options=[a["id"] for a in accounts],
+                    format_func=lambda x: next(f"{a['name']} ({a['institution']})" for a in accounts if a["id"] == x)
+                )
+            
+            target_acc = next(a for a in accounts if a["id"] == edit_acc_id)
 
-        st.markdown("---")
-        st.markdown("#### ⚙️ Quick Actions")
-        c_sel, c_act = st.columns([2, 1])
-        with c_sel:
-            edit_acc_id = st.selectbox(
-                "Select Account to Manage",
-                options=[a["id"] for a in accounts],
-                format_func=lambda x: next(f"{a['name']} ({a['institution']})" for a in accounts if a["id"] == x)
-            )
-        
-        target_acc = next(a for a in accounts if a["id"] == edit_acc_id)
+            with c_act:
+                st.write("")
+                st.write("")
+                col_tgl, col_del = st.columns(2)
+                with col_tgl:
+                    new_status = 0 if target_acc["is_active"] else 1
+                    label = "Deactivate" if target_acc["is_active"] else "Activate"
+                    if st.button(label, use_container_width=True):
+                        with get_db(is_write=True) as conn:
+                            conn.execute("UPDATE accounts SET is_active = ? WHERE id = ?", (new_status, edit_acc_id))
+                        st.toast(f"Account {label.lower()}d!", icon="ℹ️")
+                        st.rerun()
 
-        with c_act:
-            st.write("")
-            st.write("")
-            col_tgl, col_del = st.columns(2)
-            with col_tgl:
-                new_status = 0 if target_acc["is_active"] else 1
-                label = "Deactivate" if target_acc["is_active"] else "Activate"
-                if st.button(label, use_container_width=True):
-                    with get_db(is_write=True) as conn:
-                        conn.execute("UPDATE accounts SET is_active = ? WHERE id = ?", (new_status, edit_acc_id))
-                    st.toast(f"Account {label.lower()}d!", icon="ℹ️")
-                    st.rerun()
-
-            with col_del:
-                if st.button("🗑️ Delete", type="secondary", use_container_width=True):
-                    with get_db(is_write=True) as conn:
-                        conn.execute("DELETE FROM accounts WHERE id = ?", (edit_acc_id,))
-                    st.toast("Account deleted.", icon="🗑️")
-                    st.rerun()
+                with col_del:
+                    if st.button("🗑️ Delete", type="secondary", use_container_width=True):
+                        with get_db(is_write=True) as conn:
+                            conn.execute("DELETE FROM accounts WHERE id = ?", (edit_acc_id,))
+                        st.toast("Account deleted.", icon="🗑️")
+                        st.rerun()
 
     # =========================================================================
     # TAB 2: ADD NEW ACCOUNT
@@ -183,72 +182,71 @@ def render_accounts():
     with tab_detail:
         if not accounts:
             st.info("No accounts available.")
-            return
-
-        detail_acc_id = st.selectbox(
-            "Select Account to Inspect",
-            options=[a["id"] for a in accounts],
-            format_func=lambda x: next(f"{a['name']} ({a['institution']})" for a in accounts if a["id"] == x),
-            key="drilldown_acc_select"
-        )
-        
-        detail_acc = next(a for a in accounts if a["id"] == detail_acc_id)
-        
-        col_rg, _ = st.columns([2, 2])
-        with col_rg:
-            d_range = st.segmented_control(
-                "Range",
-                options=["1M", "3M", "YTD", "1Y", "ALL"],
-                default="3M",
-                key="drill_range"
-            ) if hasattr(st, "segmented_control") else st.radio(
-                "Range",
-                options=["1M", "3M", "YTD", "1Y", "ALL"],
-                index=1,
-                horizontal=True,
-                key="drill_range"
+        else:
+            detail_acc_id = st.selectbox(
+                "Select Account to Inspect",
+                options=[a["id"] for a in accounts],
+                format_func=lambda x: next(f"{a['name']} ({a['institution']})" for a in accounts if a["id"] == x),
+                key="drilldown_acc_select"
             )
+            
+            detail_acc = next(a for a in accounts if a["id"] == detail_acc_id)
+            
+            col_rg, _ = st.columns([2, 2])
+            with col_rg:
+                d_range = st.segmented_control(
+                    "Range",
+                    options=["1M", "3M", "YTD", "1Y", "ALL"],
+                    default="3M",
+                    key="drill_range"
+                ) if hasattr(st, "segmented_control") else st.radio(
+                    "Range",
+                    options=["1M", "3M", "YTD", "1Y", "ALL"],
+                    index=1,
+                    horizontal=True,
+                    key="drill_range"
+                )
 
-        try:
-            detail_data = get_account_detail_analytics(detail_acc_id, d_range)
-            acc_info = detail_data.get("account", {})
-            curr_b = detail_data.get("current_balance", 0.0)
-            start_b = detail_data.get("start_balance", 0.0)
-            chg_b = detail_data.get("period_change_dollars", 0.0)
-            chg_p = detail_data.get("period_change_percent", 0.0)
+            try:
+                detail_data = get_account_detail_analytics(detail_acc_id, d_range)
+                acc_info = detail_data.get("account", {})
+                curr_b = detail_data.get("current_balance", 0.0)
+                start_b = detail_data.get("start_balance", 0.0)
+                chg_b = detail_data.get("period_change_dollars", 0.0)
+                chg_p = detail_data.get("period_change_percent", 0.0)
 
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                st.metric("Current Valuation", format_currency(curr_b, 2), f"{format_currency(chg_b, 2)} ({format_percent(chg_p)})")
-            with c2:
-                st.metric("Period Starting Balance", format_currency(start_b, 2))
-            with c3:
-                st.metric("Account Type", acc_info.get("type", "N/A"), acc_info.get("institution", "N/A"))
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    st.metric("Current Valuation", format_currency(curr_b, 2), f"{format_currency(chg_b, 2)} ({format_percent(chg_p)})")
+                with c2:
+                    st.metric("Period Starting Balance", format_currency(start_b, 2))
+                with c3:
+                    st.metric("Account Type", acc_info.get("type", "N/A"), acc_info.get("institution", "N/A"))
 
-            # History Chart
-            hist = detail_data.get("daily_history", [])
-            dates = [d["date"] for d in hist]
-            vals = [d["balance"] for d in hist]
-            fig_hist = create_account_history_chart(dates, vals, acc_info.get("name", "Account"))
-            st.plotly_chart(fig_hist, use_container_width=True)
+                # History Chart
+                hist = detail_data.get("daily_history", [])
+                dates = [d["date"] for d in hist]
+                vals = [d["balance"] for d in hist]
+                fig_hist = create_account_history_chart(dates, vals, acc_info.get("name", "Account"))
+                st.plotly_chart(fig_hist, use_container_width=True)
 
-            # Brokerage specific breakdown
-            if acc_info.get("type") == "BROKERAGE":
-                holdings = detail_data.get("holdings_breakdown", [])
-                if holdings:
-                    st.markdown("##### Portfolio Holdings & Asset Weights")
-                    h_df = pd.DataFrame([
-                        {
-                            "Ticker": h["ticker"],
-                            "Type": h["asset_type"],
-                            "Shares": f"{h['shares']:,.4f}",
-                            "Price": format_currency(h["price"], 2),
-                            "Market Value": format_currency(h["market_value"], 2),
-                            "Weight": f"{h['weight_percent']:.1f}%"
-                        }
-                        for h in holdings
-                    ])
-                    st.dataframe(h_df, use_container_width=True, hide_index=True)
+                # Brokerage specific breakdown
+                if acc_info.get("type") == "BROKERAGE":
+                    holdings = detail_data.get("holdings_breakdown", [])
+                    if holdings:
+                        st.markdown("##### Portfolio Holdings & Asset Weights")
+                        h_df = pd.DataFrame([
+                            {
+                                "Ticker": h["ticker"],
+                                "Type": h["asset_type"],
+                                "Shares": f"{h['shares']:,.4f}",
+                                "Price": format_currency(h["price"], 2),
+                                "Market Value": format_currency(h["market_value"], 2),
+                                "Weight": f"{h['weight_percent']:.1f}%"
+                            }
+                            for h in holdings
+                        ])
+                        st.dataframe(h_df, use_container_width=True, hide_index=True)
 
-        except Exception as e:
-            st.warning(f"Could not load account details: {e}")
+            except Exception as e:
+                st.warning(f"Could not load account details: {e}")

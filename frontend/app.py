@@ -31,7 +31,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# 2. Optional Password / PIN Gate (enabled when APP_PASSWORD is set in .env)
+# 2. Initialize Database & Cash Price (cached once per server lifecycle)
+@st.cache_resource
+def _bootstrap_db():
+    init_db()
+    ensure_cash_price()
+    return True
+
+_bootstrap_db()
+
+# 3. Optional Password / PIN Gate (enabled when APP_PASSWORD is set in .env)
 if APP_PASSWORD and not st.session_state.get("authenticated", False):
     _, col_mid, _ = st.columns([1, 1.4, 1])
     with col_mid:
@@ -49,11 +58,7 @@ if APP_PASSWORD and not st.session_state.get("authenticated", False):
                     st.error("Incorrect password. Please try again.")
     st.stop()
 
-# 2. Initialize Database & Cash Price
-init_db()
-ensure_cash_price()
-
-# 3. Custom Modern CSS Styling
+# 4. Custom Modern CSS Styling
 st.markdown("""
 <style>
     /* Clean font styling */
@@ -61,9 +66,9 @@ st.markdown("""
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     
-    /* Top padding reduction */
+    /* Ensure content sits cleanly below Streamlit's top header bar */
     .block-container {
-        padding-top: 1.8rem;
+        padding-top: 4rem;
         padding-bottom: 2.5rem;
     }
 
@@ -110,15 +115,13 @@ with st.sidebar:
         "💾 Backups & Database"
     ]
 
-    # Handle programmatic tab switches
-    default_index = 0
-    if "nav_page" in st.session_state and st.session_state["nav_page"] in nav_options:
-        default_index = nav_options.index(st.session_state["nav_page"])
+    if "nav_page" not in st.session_state or st.session_state["nav_page"] not in nav_options:
+        st.session_state["nav_page"] = nav_options[0]
 
     selected_page = st.radio(
         "Navigation",
         options=nav_options,
-        index=default_index,
+        key="nav_page",
         label_visibility="collapsed"
     )
 
@@ -132,9 +135,6 @@ with st.sidebar:
         if st.button("🔒 Lock App", use_container_width=True):
             st.session_state["authenticated"] = False
             st.rerun()
-
-# Keep session state in sync
-st.session_state["nav_page"] = selected_page
 
 # 5. Route to Active View
 if selected_page == "📊 Dashboard":
