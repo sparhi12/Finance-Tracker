@@ -33,6 +33,7 @@ def get_storage_paths():
 
 DB_PATH, BACKUP_DIR = get_storage_paths()
 MAX_BACKUPS = int(os.getenv("MAX_BACKUPS", "12"))
+APP_PASSWORD = os.getenv("APP_PASSWORD", "").strip()
 
 CORS_ORIGINS = [
     "http://localhost:5173",

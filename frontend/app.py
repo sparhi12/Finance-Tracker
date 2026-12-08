@@ -2,6 +2,7 @@
 Finance Tracker - Streamlit Application Entrypoint
 100% Python Frontend for Local-First Personal Finance Tracking.
 """
+import hmac
 import sys
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from frontend.views.dashboard import render_dashboard
 from frontend.views.data_entry import render_data_entry
 from frontend.views.accounts import render_accounts
 from frontend.views.backups import render_backups
-from app.config import DB_PATH
+from app.config import DB_PATH, APP_PASSWORD
 
 # 1. Page Configuration
 st.set_page_config(
@@ -29,6 +30,24 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# 2. Optional Password / PIN Gate (enabled when APP_PASSWORD is set in .env)
+if APP_PASSWORD and not st.session_state.get("authenticated", False):
+    _, col_mid, _ = st.columns([1, 1.4, 1])
+    with col_mid:
+        st.markdown("<div style='height: 3rem;'></div>", unsafe_allow_html=True)
+        st.markdown("## 🔒 Finance Tracker")
+        st.caption("Enter your password or PIN to unlock.")
+        with st.form("login_form", clear_on_submit=False):
+            entered_pw = st.text_input("Password / PIN", type="password", placeholder="Enter password...")
+            submitted = st.form_submit_button("Unlock", type="primary", use_container_width=True)
+            if submitted:
+                if hmac.compare_digest(entered_pw, APP_PASSWORD):
+                    st.session_state["authenticated"] = True
+                    st.rerun()
+                else:
+                    st.error("Incorrect password. Please try again.")
+    st.stop()
 
 # 2. Initialize Database & Cash Price
 init_db()
@@ -107,6 +126,12 @@ with st.sidebar:
     st.caption("🔒 **Storage Engine**")
     st.caption(f"`{DB_PATH.name}` (SQLite WAL)")
     st.caption("Zero cloud dependency. Runs 100% offline.")
+
+    if APP_PASSWORD:
+        st.markdown("---")
+        if st.button("🔒 Lock App", use_container_width=True):
+            st.session_state["authenticated"] = False
+            st.rerun()
 
 # Keep session state in sync
 st.session_state["nav_page"] = selected_page
